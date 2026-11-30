@@ -1,1 +1,547 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>今天吃什麼？美食拉霸機</title>
+  <style>
+    :root {
+      --bg: #fff8f0;
+      --card: #ffffff;
+      --primary: #ff6b35;
+      --primary-dark: #e55320;
+      --accent: #ffd166;
+      --text: #2b2d42;
+      --muted: #6c757d;
+      --border: #f0e4d7;
+    }
 
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      background: linear-gradient(135deg, #fff5eb 0%, #ffe6d5 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--text);
+    }
+
+    header p {
+      color: var(--muted);
+      margin-top: 6px;
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(255, 107, 53, 0.1);
+      border: 1px solid var(--border);
+    }
+
+    /* 分類按鈕 */
+    .categories {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .cat-btn {
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-weight: 600;
+    }
+
+    .cat-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .cat-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* 拉霸機視窗 */
+    .slot-machine {
+      background: #2b2d42;
+      border-radius: 18px;
+      padding: 16px;
+      border: 4px solid var(--accent);
+      box-shadow: inset 0 6px 18px rgba(0, 0, 0, 0.4);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .slot-window {
+      background: #ffffff;
+      border-radius: 12px;
+      height: 140px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.15s ease;
+    }
+
+    .slot-window.winner {
+      animation: pop 0.45s ease;
+      background: #fffdf5;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+
+    .slot-emoji {
+      font-size: 2.8rem;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .slot-text {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .slot-tag {
+      margin-top: 6px;
+      font-size: 0.8rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: #ffe8dc;
+      color: var(--primary-dark);
+      font-weight: 600;
+    }
+
+    .spin-btn {
+      width: 100%;
+      margin-top: 18px;
+      padding: 16px;
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: #fff;
+      background: linear-gradient(135deg, var(--primary) 0%, #ff8c42 100%);
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 var(--primary-dark);
+      transition: all 0.12s;
+    }
+
+    .spin-btn:hover:not(:disabled) {
+      filter: brightness(1.05);
+    }
+
+    .spin-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 var(--primary-dark);
+    }
+
+    .spin-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    /* 菜單管理 */
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .reset-link {
+      font-size: 0.82rem;
+      color: var(--muted);
+      background: none;
+      border: none;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .reset-link:hover { color: var(--primary); }
+
+    .add-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .add-form input, .add-form select {
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    .add-form input { flex: 1; min-width: 150px; }
+    .add-form input:focus, .add-form select:focus { border-color: var(--primary); }
+
+    .add-btn {
+      background: var(--text);
+      color: #fff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .add-btn:hover { background: var(--primary); }
+
+    .food-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      max-height: 180px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .food-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #f8f9fa;
+      border: 1px solid #e9ecef;
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+    }
+
+    .food-chip button {
+      border: none;
+      background: none;
+      color: #adb5bd;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+    .food-chip button:hover { color: #e63946; }
+
+    /* 歷史紀錄 */
+    .history-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      background: #fffaf5;
+      border-radius: 10px;
+      font-size: 0.9rem;
+    }
+
+    .history-time { color: var(--muted); font-size: 0.8rem; }
+
+    /* 紙花特效 */
+    .confetti {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      top: -10px;
+      z-index: 999;
+      pointer-events: none;
+      animation: fall 1.4s linear forwards;
+    }
+
+    @keyframes fall {
+      to {
+        transform: translateY(105vh) rotate(540deg);
+        opacity: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎰 今天吃什麼？</h1>
+      <p>選擇障礙救星！挑個分類，拉下拉霸交給命運決定</p>
+    </header>
+
+    <section class="card">
+      <div class="categories" id="categories"></div>
+
+      <div class="slot-machine">
+        <div class="slot-window" id="slotWindow">
+          <div class="slot-emoji" id="slotEmoji">🍽️</div>
+          <div class="slot-text" id="slotText">準備開抽！</div>
+          <div class="slot-tag" id="slotTag">按下下方按鈕</div>
+        </div>
+      </div>
+
+      <button class="spin-btn" id="spinBtn">開始拉霸！</button>
+    </section>
+
+    <section class="card">
+      <div class="section-title">
+        <span>📝 候選菜單 (<span id="count">0</span>)</span>
+        <button class="reset-link" id="resetBtn">恢復預設菜單</button>
+      </div>
+
+      <form class="add-form" id="addForm">
+        <input type="text" id="foodInput" placeholder="輸入你想吃的餐點..." required />
+        <select id="catSelect">
+          <option value="飯食便當">飯食便當</option>
+          <option value="麵食小吃">麵食小吃</option>
+          <option value="異國料理">異國料理</option>
+          <option value="蔬食健康">蔬食健康</option>
+        </select>
+        <button type="submit" class="add-btn">新增</button>
+      </form>
+
+      <div class="food-list" id="foodList"></div>
+    </section>
+
+    <section class="card">
+      <div class="section-title">
+        <span>🕒 最近抽籤紀錄</span>
+      </div>
+      <ul class="history-list" id="historyList">
+        <li class="history-item" style="color:#adb5bd; justify-content:center;">尚未有抽籤紀錄</li>
+      </ul>
+    </section>
+  </div>
+
+  <script>
+    const DEFAULT_FOODS = [
+      { name: "素食便當", category: "蔬食健康", emoji: "🥬" },
+      { name: "炭烤雞腿飯", category: "飯食便當", emoji: "🍗" },
+      { name: "滷肉飯＋燙青菜", category: "飯食便當", emoji: "🍚" },
+      { name: "牛肉麵", category: "麵食小吃", emoji: "🍜" },
+      { name: "水餃／鍋貼", category: "麵食小吃", emoji: "🥟" },
+      { name: "涼麵＋味噌湯", category: "麵食小吃", emoji: "🥢" },
+      { name: "越南河粉", category: "異國料理", emoji: "🍲" },
+      { name: "日式拉麵", category: "異國料理", emoji: "🍥" },
+      { name: "咖哩飯", category: "異國料理", emoji: "🍛" },
+      { name: "義大利麵", category: "異國料理", emoji: "🍝" },
+      { name: "健康水煮餐盒", category: "蔬食健康", emoji: "🥗" },
+      { name: "麥當勞", category: "異國料理", emoji: "🍔" }
+    ];
+
+    const CATEGORIES = ["全部", "飯食便當", "麵食小吃", "異國料理", "蔬食健康"];
+    const EMOJI_MAP = {
+      "飯食便當": "🍱",
+      "麵食小吃": "🍜",
+      "異國料理": "🍽️",
+      "蔬食健康": "🥗"
+    };
+
+    let foods = JSON.parse(localStorage.getItem("eat_foods_v1")) || [...DEFAULT_FOODS];
+    let history = JSON.parse(localStorage.getItem("eat_history_v1")) || [];
+    let currentCategory = "全部";
+    let isSpinning = false;
+
+    const categoriesEl = document.getElementById("categories");
+    const slotWindow = document.getElementById("slotWindow");
+    const slotEmoji = document.getElementById("slotEmoji");
+    const slotText = document.getElementById("slotText");
+    const slotTag = document.getElementById("slotTag");
+    const spinBtn = document.getElementById("spinBtn");
+    const foodListEl = document.getElementById("foodList");
+    const countEl = document.getElementById("count");
+    const historyListEl = document.getElementById("historyList");
+    const addForm = document.getElementById("addForm");
+    const foodInput = document.getElementById("foodInput");
+    const catSelect = document.getElementById("catSelect");
+    const resetBtn = document.getElementById("resetBtn");
+
+    function saveData() {
+      localStorage.setItem("eat_foods_v1", JSON.stringify(foods));
+      localStorage.setItem("eat_history_v1", JSON.stringify(history));
+    }
+
+    function getFilteredFoods() {
+      if (currentCategory === "全部") return foods;
+      return foods.filter(f => f.category === currentCategory);
+    }
+
+    function renderCategories() {
+      categoriesEl.innerHTML = "";
+      CATEGORIES.forEach(cat => {
+        const btn = document.createElement("button");
+        btn.className = `cat-btn ${cat === currentCategory ? "active" : ""}`;
+        btn.textContent = cat;
+        btn.onclick = () => {
+          if (isSpinning) return;
+          currentCategory = cat;
+          renderCategories();
+          renderFoodList();
+        };
+        categoriesEl.appendChild(btn);
+      });
+    }
+
+    function renderFoodList() {
+      const list = getFilteredFoods();
+      countEl.textContent = list.length;
+      foodListEl.innerHTML = "";
+
+      if (list.length === 0) {
+        foodListEl.innerHTML = `<span style="color:#adb5bd; font-size:0.9rem;">這個分類目前沒有餐點，請在上方新增！</span>`;
+        return;
+      }
+
+      list.forEach(item => {
+        const chip = document.createElement("div");
+        chip.className = "food-chip";
+        chip.innerHTML = `<span>${item.emoji} ${item.name}</span>`;
+        const delBtn = document.createElement("button");
+        delBtn.textContent = "×";
+        delBtn.title = "刪除";
+        delBtn.onclick = () => {
+          foods = foods.filter(f => !(f.name === item.name && f.category === item.category));
+          saveData();
+          renderFoodList();
+        };
+        chip.appendChild(delBtn);
+        foodListEl.appendChild(chip);
+      });
+    }
+
+    function renderHistory() {
+      if (history.length === 0) {
+        historyListEl.innerHTML = `<li class="history-item" style="color:#adb5bd; justify-content:center;">尚未有抽籤紀錄</li>`;
+        return;
+      }
+      historyListEl.innerHTML = history.map(h => `
+        <li class="history-item">
+          <span><strong>${h.emoji} ${h.name}</strong> <small style="color:#888;">(${h.category})</small></span>
+          <span class="history-time">${h.time}</span>
+        </li>
+      `).join("");
+    }
+
+    function launchConfetti() {
+      const colors = ["#ff6b35", "#ffd166", "#06d6a0", "#118ab2", "#ef476f"];
+      for (let i = 0; i < 36; i++) {
+        const conf = document.createElement("div");
+        conf.className = "confetti";
+        conf.style.left = Math.random() * 100 + "vw";
+        conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        conf.style.animationDuration = (1 + Math.random() * 0.8) + "s";
+        document.body.appendChild(conf);
+        setTimeout(() => conf.remove(), 1800);
+      }
+    }
+
+    function spin() {
+      const pool = getFilteredFoods();
+      if (pool.length === 0) {
+        alert("目前分類沒有餐點可以抽喔！請先新增餐點或切換分類。");
+        return;
+      }
+
+      isSpinning = true;
+      spinBtn.disabled = true;
+      spinBtn.textContent = "命運轉動中...";
+      slotWindow.classList.remove("winner");
+
+      let step = 0;
+      const totalSteps = 22;
+      let delay = 50;
+
+      function nextFrame() {
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        slotEmoji.textContent = pick.emoji;
+        slotText.textContent = pick.name;
+        slotTag.textContent = pick.category;
+        step++;
+
+        if (step < totalSteps) {
+          delay += step > 14 ? 35 : 8;
+          setTimeout(nextFrame, delay);
+        } else {
+          isSpinning = false;
+          spinBtn.disabled = false;
+          spinBtn.textContent = "再抽一次！";
+          slotWindow.classList.add("winner");
+          launchConfetti();
+
+          const now = new Date();
+          const timeStr = `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`;
+          history.unshift({ ...pick, time: timeStr });
+          history = history.slice(0, 5);
+          saveData();
+          renderHistory();
+        }
+      }
+
+      nextFrame();
+    }
+
+    addForm.onsubmit = (e) => {
+      e.preventDefault();
+      const name = foodInput.value.trim();
+      const category = catSelect.value;
+      if (!name) return;
+      foods.unshift({ name, category, emoji: EMOJI_MAP[category] || "🍴" });
+      foodInput.value = "";
+      saveData();
+      renderFoodList();
+    };
+
+    resetBtn.onclick = () => {
+      if (confirm("確定要恢復成預設菜單嗎？")) {
+        foods = [...DEFAULT_FOODS];
+        saveData();
+        renderFoodList();
+      }
+    };
+
+    spinBtn.onclick = spin;
+
+    renderCategories();
+    renderFoodList();
+    renderHistory();
+  </script>
+</body>
+</html>
